@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>《蚁后帝国》V12 虫王育将 · 万象掘进 · 四系分支</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23151022'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-size='20'%3E%F0%9F%91%91%3C/text%3E%3C/svg%3E" />
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  body {
+    margin: 0; background: #0d0a14; color: #f5efe1;
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+    display: flex; flex-direction: column; align-items: center; min-height: 100vh;
+    overflow-x: hidden;
+  }
+  .topbar {
+    width: 100%; max-width: 980px;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 6px 10px;
+    background: linear-gradient(180deg, #1d162e 0%, #140f21 100%);
+    border-bottom: 2px solid #8a4818;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  }
+  .brand { font-weight: bold; color: #ffd257; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 4px rgba(0,0,0,0.65); }
+  .tabs { display: flex; gap: 5px; align-items: center; flex-shrink: 0; }
+  .tab-btn {
+    background: linear-gradient(180deg, #2c2240 0%, #201831 100%);
+    color: #e8dfd2; border: 1px solid #594338; white-space: nowrap;
+    padding: 4px 8px; border-radius: 5px; cursor: pointer; font-size: 12px; font-weight: 600;
+    box-shadow: inset 0 1px 0 rgba(255, 241, 168, 0.08);
+  }
+  .tab-btn:hover { border-color: #ffd257; color: #fff; filter: brightness(1.12); }
+  .tab-btn.active { background: linear-gradient(180deg, #c66a1d 0%, #924910 100%); color: #fff; border-color: #ffd257; box-shadow: 0 0 10px rgba(255, 210, 87, 0.25); }
+  .tab-btn.paused { background: linear-gradient(180deg, #8b4514 0%, #5e2c0c 100%); color: #fff1a8; border-color: #ffd257; }
+  @media (max-width: 920px) { .brand-sub { display: none; } }
+  .vol-wrap { display: flex; align-items: center; gap: 4px; background: #251d36; border: 1px solid #4d3931; border-radius: 4px; padding: 2px 6px; }
+  #volSlider { width: 54px; accent-color: #ffd257; cursor: pointer; height: 14px; outline: none; }
+  #volSlider:focus { outline: none; }
+
+  #stage-shell {
+    position: relative; width: 966px; height: 546px; margin-top: 8px; flex-shrink: 0;
+  }
+  #play-wrap {
+    box-sizing: content-box;
+    position: relative; width: 960px; height: 540px;
+    border: 3px solid #4d3931; box-shadow: 0 12px 36px rgba(0,0,0,0.75);
+    background: #120e1c; overflow: hidden;
+    transform-origin: top left;
+  }
+  canvas#game {
+    width: 960px; height: 540px;
+    display: block; cursor: pointer;
+  }
+  .hud-top {
+    position: absolute; top: 0; left: 0; right: 0; height: 34px;
+    background: linear-gradient(180deg, rgba(22, 16, 36, 0.96) 0%, rgba(14, 10, 24, 0.94) 100%);
+    border-bottom: 1px solid #7d4016;
+    display: flex; align-items: center; justify-content: space-between; gap: 5px;
+    padding: 0 8px; font-size: 11.5px; color: #f5efe1; pointer-events: none; z-index: 12;
+    font-variant-numeric: tabular-nums;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
+  }
+  .hud-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: rgba(32, 24, 48, 0.78); border: 1px solid rgba(110, 54, 16, 0.65);
+    border-radius: 5px; padding: 2px 6px; white-space: nowrap;
+    box-shadow: inset 0 1px 0 rgba(255, 241, 168, 0.06);
+  }
+  .hud-pill.alert { border-color: rgba(255, 107, 122, 0.85); background: rgba(74, 18, 28, 0.82); }
+  .hud-clean-btn {
+    pointer-events: auto; cursor: pointer; padding: 1px 5px; border-radius: 4px;
+    border: 1px solid rgba(107, 224, 200, 0.5); background: rgba(20, 50, 52, 0.82);
+    transition: filter 0.12s ease, transform 0.08s ease, border-color 0.15s ease;
+  }
+  .hud-clean-btn:hover { filter: brightness(1.24); border-color: #ffd257; }
+  .hud-clean-btn:active { transform: scale(0.94); }
+  .res-grp b { color: #ffd257; margin: 0 2px 0 1px; }
+
+  .hud-toast {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 26px; z-index: 60;
+    background: linear-gradient(90deg, rgba(18, 14, 30, 0.98), rgba(24, 18, 38, 0.96));
+    border-top: 1px solid #593b2a;
+    display: flex; align-items: center; padding: 0 10px;
+    font-size: 12px; color: #9eff85; pointer-events: none;
+    transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+  }
+  .hud-toast.err {
+    background: rgba(58, 16, 24, 0.98); border-top-color: #ff6b7a; color: #ffd0d0; font-weight: 600;
+  }
+  .hud-toast.warn {
+    background: rgba(48, 34, 14, 0.98); border-top-color: #ffd257; color: #fff1a8;
+  }
+  @keyframes toastPop {
+    0% { transform: translateY(3px); filter: brightness(1.3); }
+    100% { transform: translateY(0); filter: brightness(1); }
+  }
+  .hud-toast.flash { animation: toastPop 0.18s ease-out; }
+
+  #pauseBanner, #overviewBanner {
+    display: none; position: absolute; top: 40px; left: 50%; transform: translateX(-50%);
+    background: rgba(22, 16, 36, 0.94); border: 1.5px solid #ffd257; border-radius: 6px;
+    padding: 4px 12px; font-size: 11.5px; font-weight: bold; color: #fff1a8;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.72); z-index: 22; pointer-events: none; white-space: nowrap;
+  }
+  #overviewBanner {
+    border-color: #58e8c8; color: #c8fff4;
+    background: rgba(12, 26, 32, 0.94);
+  }
+  /* 非阻塞新手指引悬浮条（左上角固定 248px，既避开中央水脉箭头又避开右上小地图！） */
+  #tutCard {
+    display: none; position: absolute; top: 40px; left: 8px; width: 248px;
+    background: rgba(18, 28, 24, 0.95); border: 1.5px solid #44c95e;
+    border-radius: 6px; padding: 7px 9px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.65); z-index: 15;
+  }
+  /* 右上角交互式无限地下雷达小地图 + 缩放/缩览/回巢/探脉控制台 */
+  #minimapPanel {
+    position: absolute; top: 40px; right: 8px; width: 186px; z-index: 16;
+    background: linear-gradient(180deg, rgba(22, 16, 36, 0.94) 0%, rgba(14, 10, 24, 0.95) 100%);
+    border: 1.5px solid #8a4818; border-radius: 7px; padding: 5px;
+    box-shadow: 0 8px 22px rgba(0,0,0,0.72), inset 0 1px 0 rgba(255, 241, 168, 0.10);
+    pointer-events: auto;
+  }
+  .mini-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 4px;
+    font-size: 10px; font-weight: 700; color: #ffd257; margin-bottom: 3px;
+    white-space: nowrap; overflow: hidden; font-variant-numeric: tabular-nums;
+  }
+  #nestMinimap {
+    display: block; width: 174px; height: 96px;
+    border: 1px solid #4d3931; border-radius: 4px; background: #0b0814;
+    cursor: crosshair; image-rendering: pixelated;
+  }
+  .cam-btns {
+    display: flex; gap: 2px; margin-top: 4px; align-items: center; justify-content: space-between;
+  }
+  .cam-btn {
+    flex: 1; min-width: 0; background: #261e38; color: #f5efe1; border: 1px solid #6e3610;
+    border-radius: 4px; padding: 2px 1px; font-size: 9.5px; font-weight: 700;
+    cursor: pointer; white-space: nowrap; text-align: center; line-height: 1.35;
+  }
+  .cam-btn:hover { background: #3b2a4d; border-color: #ffd257; color: #fff; }
+  .cam-btn:active { transform: scale(0.93); }
+  .cam-btn.active { background: #184448; border-color: #58e8c8; color: #c8fff4; }
+  .cam-btn.narrow { flex: 0 0 18px; padding: 2px 0; font-size: 11px; }
+  @keyframes tutGlow {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(158, 255, 133, 0.85); border-color: #9eff85; }
+    50% { box-shadow: 0 0 14px 3px rgba(158, 255, 133, 0.95); border-color: #fff1a8; }
+  }
+  .tut-pulse { animation: tutGlow 1.1s infinite; }
+
+  #nestBar {
+    position: absolute; left: 8px; right: 8px; bottom: 28px;
+    display: flex; justify-content: space-between; align-items: center; pointer-events: none;
+  }
+  .dock-group { display: flex; gap: 3.5px; pointer-events: auto; align-items: center; }
+  .dock-btn {
+    position: relative;
+    background: linear-gradient(180deg, rgba(36, 27, 50, 0.95) 0%, rgba(22, 16, 33, 0.95) 100%);
+    color: #f5efe1; border: 1px solid #9c5319; border-radius: 6px;
+    padding: 5px 6px; font-size: 11px; font-weight: 600; cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255, 241, 168, 0.12);
+    white-space: nowrap;
+  }
+  .dock-btn:hover { background: linear-gradient(180deg, #49342b 0%, #31211d 100%); border-color: #ffd257; transform: translateY(-1px); box-shadow: 0 6px 14px rgba(0,0,0,0.55); }
+  .dock-btn:active, .tab-btn:active, .pbtn:active, .sbtn:active, .sbtn.pressed {
+    transform: scale(0.94); filter: brightness(1.18);
+  }
+  .dock-btn, .tab-btn, .pbtn, .sbtn, .relic-card, .tech-node, .law-opt, .ev-choice {
+    transition: transform 0.1s cubic-bezier(0.22, 1, 0.36, 1), filter 0.1s ease, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  }
+  .dock-badge {
+    position: absolute; top: -6px; right: -4px; min-width: 15px; height: 15px; padding: 0 4px;
+    border-radius: 99px; font-size: 10px; font-weight: 800; line-height: 15px; text-align: center;
+    background: #44c95e; color: #0e1610; border: 1px solid #0f0b18;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.65); pointer-events: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .dock-badge.gold { background: #ffd257; color: #1b1206; }
+  .dock-badge.purple { background: #c58cff; color: #190d26; animation: badgePulse 1.3s infinite; }
+  .dock-badge.red { background: #ff5c6c; color: #fff; animation: badgePulse 1.0s infinite; }
+  @keyframes badgePulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.16); }
+  }
+  .kcap {
+    display: inline-block; margin-left: 3px; padding: 0 3px; border-radius: 3px;
+    font-size: 9.5px; font-weight: 700; color: rgba(255, 241, 168, 0.65);
+    background: rgba(12, 9, 20, 0.65); border: 1px solid rgba(255, 210, 87, 0.25);
+    vertical-align: 1px;
+  }
+  @keyframes popIn {
+    0% { opacity: 0; transform: scale(0.95) translateY(5px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  @keyframes modalIn {
+    0% { opacity: 0; transform: scale(0.96) translateY(8px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .pop-anim { animation: popIn 0.13s cubic-bezier(0.22, 1.15, 0.36, 1); }
+  .modal-anim { animation: modalIn 0.16s cubic-bezier(0.22, 1.1, 0.36, 1); }
+  @keyframes resUp { 0% { color: #9eff85; text-shadow: 0 0 8px #9eff85; } 100% { color: #ffd257; text-shadow: none; } }
+  @keyframes resDown { 0% { color: #ff7878; text-shadow: 0 0 8px #ff7878; } 100% { color: #ffd257; text-shadow: none; } }
+  .res-up { animation: resUp 0.55s ease-out; }
+  .res-down { animation: resDown 0.55s ease-out; }
+  .hatch-card {
+    background: #1a1428; border: 1px solid #4d3931; border-radius: 5px;
+    padding: 7px 9px; margin-bottom: 6px;
+  }
+  .hatch-stats {
+    display: flex; flex-wrap: wrap; gap: 5px; margin: 5px 0;
+  }
+  .h-pill {
+    background: #281f38; border: 1px solid #4d3931; border-radius: 3px;
+    padding: 2px 6px; font-size: 11px; color: #f5efe1;
+  }
+  .power-bar {
+    background: #1d1629; border: 1px solid #4d3931; border-radius: 5px;
+    padding: 5px 8px; margin-bottom: 7px; font-size: 11.5px; line-height: 1.4;
+  }
+  .mod-bar {
+    margin: 4px 0 6px 0; padding: 5px 8px; border-radius: 5px;
+    background: #1a1328; border: 1px dashed #7ad0ff; font-size: 11.5px; line-height: 1.4;
+  }
+  .dock-btn.unbuilt { opacity: 0.68; border-style: dashed; color: #b6ab9d; }
+  .dock-btn.siege { background: #7a1426; border-color: #ff7878; color: #fff1a8; animation: siegePulse 1.0s ease-in-out infinite; }
+  @keyframes siegePulse {
+    0%,100% { box-shadow: 0 0 0 0 rgba(255, 92, 108, 0.7); }
+    50% { box-shadow: 0 0 0 6px rgba(255, 92, 108, 0); }
+  }
+  .dock-btn.tech { border-color: #a96ce6; color: #dab8ff; }
+  .dock-btn.war {
+    background: linear-gradient(180deg, #b83333, #7a1b24);
+    border: 2px solid #ffd257; color: #fff1a8; font-size: 12px; padding: 5px 10px;
+  }
+  .dock-btn.war:hover { filter: brightness(1.15); }
+
+  /* 12 节点可视化演化技能树 & 帝国法典 & 帝国档案弹窗 */
+  #techModal, #lawModal, #archiveModal {
+    display: none; position: absolute; top: 34px; left: 24px; right: 24px; bottom: auto;
+    max-height: 476px; overflow-y: auto;
+    background: #151022; border: 2px solid #a96ce6;
+    border-radius: 8px; padding: 11px 14px; z-index: 30;
+    box-shadow: 0 12px 38px rgba(0,0,0,0.92);
+    flex-direction: column;
+  }
+  #lawModal { border-color: #ffd257; z-index: 32; }
+  #archiveModal { border-color: #7ad0ff; z-index: 34; }
+  #relicModal { z-index: 40; background: rgba(8, 6, 15, 0.84); }
+  .relic-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+  .relic-card {
+    background: #221a34; border: 1.5px solid #ffd257; border-radius: 7px;
+    padding: 10px; color: #f5efe1; cursor: pointer; text-align: left;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .relic-card:hover { background: #332450; transform: translateY(-2px); }
+  .arch-tabs { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+  .arch-tab {
+    background: #231b31; color: #c4baa8; border: 1px solid #4d3931;
+    border-radius: 5px; padding: 4px 10px; font-size: 12px; cursor: pointer; font-weight: bold;
+  }
+  .arch-tab.active { background: #3b2a54; color: #ffd257; border-color: #ffd257; }
+  .arch-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+  .arch-box {
+    background: #1e162e; border: 1px solid #4d3931; border-radius: 5px;
+    padding: 6px 8px; font-size: 11.5px; line-height: 1.38;
+  }
+  .arch-box.done { border-color: #9eff85; background: #1c2e22; }
+  .fac-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 5px; }
+  .law-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 5px; }
+  .law-opt {
+    background: #221a30; border: 1.5px solid #4d3931; border-radius: 6px;
+    padding: 7px 9px; color: #f5efe1; cursor: pointer; text-align: left;
+  }
+  .law-opt:hover { border-color: #ffd257; background: #2d2140; }
+  .law-opt.active { border-color: #9eff85; background: #1e3222; box-shadow: 0 0 10px rgba(158,255,133,0.3); }
+  .tech-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .tech-col { display: flex; flex-direction: column; align-items: stretch; background: rgba(24, 18, 36, 0.55); border: 1px solid #352748; border-radius: 6px; padding: 6px; }
+  .tech-col-title { font-size: 12.5px; font-weight: bold; text-align: center; margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center; padding: 0 2px; }
+  .tech-arrow {
+    text-align: center; color: #565d70; font-size: 11px; line-height: 13px;
+    font-weight: bold; transition: color 0.2s, text-shadow 0.2s;
+  }
+  .tech-arrow.lit { color: #ffd257; text-shadow: 0 0 8px rgba(255, 210, 87, 0.85); animation: arrowPulse 1.3s infinite; }
+  .tech-arrow.owned { color: #9eff85; text-shadow: 0 0 8px rgba(158, 255, 133, 0.9); }
+  .tech-fork-lbl {
+    text-align: center; font-size: 10px; color: #ffd257; line-height: 14px;
+    margin: 2px 0; letter-spacing: 0.5px;
+  }
+  .tech-branch-fork { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .tech-branch-fork .tech-node { padding: 5px 5px; }
+  .tech-branch-fork .tn-head { font-size: 11px; flex-direction: column; gap: 1px; }
+  .tech-branch-fork .tn-cost { font-size: 10px; }
+  .tech-branch-fork .tn-desc { font-size: 10px; line-height: 1.25; }
+  @keyframes arrowPulse { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }
+  .tech-node {
+    background: #231b31; border: 1.5px solid #4d3931; border-radius: 5px;
+    padding: 5px 7px; color: #f5efe1; cursor: pointer; text-align: left;
+    transition: border-color 0.14s, background 0.14s;
+  }
+  .tech-node:hover { border-color: #ffd257; }
+  .tech-node.owned { background: #223522; border-color: #9eff85; }
+  .tech-node.avail { background: #302242; border-color: #ffd257; box-shadow: 0 0 8px rgba(255,210,87,0.35); }
+  .tech-node.locked { opacity: 0.52; cursor: not-allowed; }
+  .tech-node.excluded { opacity: 0.34; border-style: dashed; border-color: #7c3544; background: #181020; cursor: not-allowed; }
+  .tn-head { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; font-size: 11.5px; margin-bottom: 2px; }
+  .tn-cost { font-size: 10.5px; color: #ffd257; white-space: nowrap; }
+  .tn-desc { font-size: 10.5px; color: #dcd4c8; line-height: 1.3; }
+
+  /* 皇家育将殿（多将孕育/培养/洗练/形态/融合）紧凑精致样式 */
+  .gen-section { background: rgba(20, 15, 32, 0.78); border: 1px solid #4d3931; border-radius: 6px; padding: 6px 8px; margin-bottom: 6px; }
+  .cat-row { display: flex; gap: 4px; flex-wrap: wrap; margin: 4px 0 6px 0; }
+  .cat-pill {
+    background: #231b31; color: #dcd4c8; border: 1px solid #4d3931; border-radius: 4px;
+    padding: 3px 6px; font-size: 10.5px; cursor: pointer; font-family: inherit;
+  }
+  .cat-pill:hover { border-color: #ffd257; }
+  .cat-pill.active { background: #3b2640; color: #ffd257; border-color: #ffd257; font-weight: bold; }
+  .cat-pill.empty { opacity: 0.52; }
+  .gen-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 5px; }
+  .gen-tab {
+    background: #231b31; color: #e6dfd3; border: 1px solid #4d3931; border-radius: 4px;
+    padding: 3px 7px; font-size: 11px; cursor: pointer; font-family: inherit;
+  }
+  .gen-tab.active { background: #35244a; border-color: #ffd257; color: #ffd257; font-weight: bold; }
+  .gen-card { background: #1c142a; border: 1.5px solid #ffd257; border-radius: 6px; padding: 7px 8px; }
+  .trait-pill {
+    display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10.5px;
+    background: rgba(18, 13, 28, 0.92); border: 1px solid #6e3610; margin: 2px 3px 2px 0;
+  }
+  .gen-act-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 5px; }
+  .gen-mini-btn {
+    background: #271f33; color: #f5efe1; border: 1px solid #4d3931; border-radius: 4px;
+    padding: 4px 5px; font-size: 10.5px; cursor: pointer; text-align: center; font-family: inherit; line-height: 1.25;
+  }
+  .gen-mini-btn:hover { border-color: #ffd257; background: #3c2c42; }
+  .gen-mini-btn.active { border-color: #9eff85; background: #1f3324; color: #9eff85; font-weight: bold; }
+  .gen-mini-btn.unavail { opacity: 0.56; border-color: #6b2d38; }
+
+  #mapHud { display: none; position: absolute; inset: 0; pointer-events: none; }
+  .map-top { position: absolute; top: 36px; left: 12px; pointer-events: auto; display: flex; gap: 8px; align-items: center; }
+  .map-inspector {
+    position: absolute; right: 12px; bottom: 32px; width: 274px;
+    background: rgba(20, 15, 28, 0.94); border: 2px solid #e89423;
+    border-radius: 6px; padding: 10px; pointer-events: auto;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.75);
+  }
+
+  #worldPopover {
+    display: none; position: absolute; width: 312px; max-height: 446px; overflow-y: auto;
+    background: linear-gradient(180deg, rgba(28, 21, 42, 0.97) 0%, rgba(16, 12, 26, 0.98) 100%);
+    border: 1.5px solid #e89423; border-radius: 8px; padding: 9px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.82), inset 0 1px 0 rgba(255, 241, 168, 0.14);
+    backdrop-filter: blur(5px); z-index: 25;
+  }
+  .pop-head {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 13px; font-weight: bold; color: #ffd257; margin-bottom: 5px;
+    border-bottom: 1px solid #382924; padding-bottom: 4px;
+  }
+  .xbtn { background: #382924; color: #fff; border: none; border-radius: 3px; width: 22px; height: 22px; cursor: pointer; font-weight: bold; }
+  .pop-sub { font-size: 12px; color: #dcd4c8; margin-bottom: 6px; line-height: 1.45; }
+  .pop-list { display: flex; flex-direction: column; gap: 4px; scrollbar-width: thin; scrollbar-color: #6e3610 #171224; }
+  .pop-list::-webkit-scrollbar { width: 6px; }
+  .pop-list::-webkit-scrollbar-track { background: #171224; border-radius: 3px; }
+  .pop-list::-webkit-scrollbar-thumb { background: #6e3610; border-radius: 3px; }
+  .pop-list::-webkit-scrollbar-thumb:hover { background: #ab5b16; }
+  .pbtn {
+    display: flex; align-items: center; gap: 8px;
+    background: #271f33; color: #f5efe1; border: 1px solid #4d3931;
+    border-radius: 4px; padding: 6px 8px; font-size: 12.5px; cursor: pointer; text-align: left;
+  }
+  .pbtn:hover { background: #3c2c42; border-color: #ffd257; }
+  .pbtn.gold { border-color: #ffd257; background: #36261d; }
+  .pbtn.can-afford { border-color: #44c95e; background: #212c27; }
+  .pbtn.can-afford:hover { background: #293b32; border-color: #9eff85; }
+  .pbtn.unavail {
+    opacity: 0.62; border-color: #6b2d38; background: #1e1522; color: #c9bcc4;
+  }
+  .pbtn.unavail:hover { opacity: 0.85; border-color: #ff7878; background: #2b1824; }
+  .lack-pill {
+    display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 3px;
+    background: rgba(184, 51, 51, 0.35); border: 1px solid #ff7878; color: #ffb4b4;
+    font-size: 10.5px; font-weight: 600;
+  }
+  .ok-pill {
+    display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 3px;
+    background: rgba(68, 201, 94, 0.22); border: 1px solid #44c95e; color: #9eff85;
+    font-size: 10.5px; font-weight: 600;
+  }
+  .inline-notice {
+    display: none; margin: 0 0 6px 0; padding: 5px 8px; border-radius: 5px;
+    background: #461722; border: 1px solid #ff7878; color: #ffd4d4;
+    font-size: 11.5px; font-weight: 600; line-height: 1.38;
+  }
+  .inline-notice.show { display: block; animation: shakeBox 0.24s ease; }
+  @keyframes shakeBox {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    75% { transform: translateX(4px); }
+  }
+  .pbtn img, .roster-row img { width: 20px; height: 20px; image-rendering: pixelated; flex-shrink: 0; }
+  .pbtn small { color: #d1c7b8; font-size: 11px; }
+  .roster-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px;
+    background: #1d1626; padding: 5px 7px; border-radius: 3px; border: 1px solid #341b52;
+  }
+  .roster-row.blue { border-color: #2c405c; }
+  .roster-info { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
+  .dismiss-btn {
+    background: #332028; color: #ffb4b4; border: 1px solid #7a333b; border-radius: 3px;
+    padding: 2px 6px; font-size: 10px; cursor: pointer; flex-shrink: 0; font-weight: 600;
+  }
+  .dismiss-btn:hover { background: #5a222b; border-color: #ff7878; color: #fff; }
+  .dismiss-btn.confirm { background: #b83333; border-color: #ffd257; color: #fff1a8; }
+
+  /* 战后结算弹窗 & 终局通关/守巢战败处置弹窗 */
+  .modal-backdrop {
+    display: none; position: absolute; inset: 0; z-index: 35;
+    background: rgba(8, 6, 15, 0.78);
+    align-items: center; justify-content: center;
+  }
+  #endingModal { z-index: 42; background: rgba(8, 6, 15, 0.86); }
+  #eventModal, #poiModal { z-index: 38; background: rgba(8, 6, 15, 0.8); }
+  .ev-choice {
+    width: 100%; display: flex; flex-direction: column; gap: 3px; text-align: left;
+    background: #241c34; border: 1.5px solid #6e3610; border-radius: 6px;
+    padding: 9px 12px; color: #f5efe1; cursor: pointer; margin-top: 8px;
+  }
+  .ev-choice:hover { background: #33254a; border-color: #ffd257; }
+  .ev-choice b { font-size: 13px; color: #ffd257; }
+  .ev-choice small { font-size: 11px; color: #c4baa8; }
+  .result-card {
+    width: 468px; max-width: 92%;
+    background: #171224; border: 2px solid #ffd257; border-radius: 10px;
+    padding: 16px 18px; box-shadow: 0 16px 46px rgba(0,0,0,0.92);
+    color: #f5efe1;
+  }
+  .result-card.defeat { border-color: #d43545; }
+  .res-title { font-size: 18px; font-weight: bold; color: #ffd257; margin-bottom: 4px; display: flex; align-items: center; justify-content: space-between; }
+  .result-card.defeat .res-title { color: #ff7878; }
+  .res-sub { font-size: 12px; color: #c4baa8; margin-bottom: 10px; line-height: 1.45; }
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .stat-box { background: #221a30; border: 1px solid #4d3931; border-radius: 6px; padding: 7px 8px; text-align: center; }
+  .stat-lbl { font-size: 10px; color: #b6ab9d; margin-bottom: 2px; }
+  .stat-val { font-size: 14px; font-weight: bold; color: #fff1a8; }
+  .loot-box { background: #1e281d; border: 1px solid #44c95e; border-radius: 6px; padding: 8px 10px; margin-bottom: 12px; }
+  .loot-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
+  .loot-chip { background: #2b3b24; border: 1px solid #9eff85; color: #d8ffd0; border-radius: 4px; padding: 2px 7px; font-size: 11px; font-weight: 600; }
+  .res-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 10px; }
+
+  #battleHud { display: none; position: absolute; inset: 0; pointer-events: none; font-variant-numeric: tabular-nums; }
+  .b-top { position: absolute; top: 36px; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: center; }
+  .b-row { display: flex; gap: 6px; pointer-events: auto; }
+  .b-banner {
+    background: linear-gradient(180deg, rgba(26, 19, 40, 0.94), rgba(16, 12, 26, 0.94));
+    border: 1px solid #ffd257; padding: 4px 12px; border-radius: 5px;
+    font-size: 12px; font-weight: bold; color: #ffd257;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+  }
+  /* 顶置电影感 Boss 大血条（含白血延迟扣减条 + 66%/33% 阶段刻度！） */
+  #bossBarWrap {
+    display: none; position: absolute; top: 68px; left: 50%; transform: translateX(-50%);
+    width: 430px; background: rgba(16, 10, 24, 0.92);
+    border: 1.5px solid #ff7878; border-radius: 7px; padding: 5px 10px 6px;
+    box-shadow: 0 6px 22px rgba(0,0,0,0.72);
+  }
+  .boss-head { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; font-weight: bold; margin-bottom: 4px; }
+  .boss-track { position: relative; height: 9px; background: #140c18; border-radius: 4px; overflow: hidden; border: 1px solid rgba(255, 120, 120, 0.35); }
+  #bossHpGhost { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: #ffe4b5; transition: width 0.08s linear; }
+  #bossHpFill { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: linear-gradient(90deg, #d43545, #ff6b6b); }
+  .boss-notch { position: absolute; top: 0; bottom: 0; width: 1.5px; background: rgba(255, 241, 168, 0.7); z-index: 2; }
+  /* 实时药水 Buff 倒计时胶囊 & 连斩计数器 */
+  #battleBuffs {
+    position: absolute; top: 68px; right: 12px;
+    display: flex; flex-direction: column; gap: 4px; align-items: flex-end;
+  }
+  .buff-pill {
+    padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 700;
+    background: rgba(20, 14, 32, 0.92); border: 1px solid #ffd257; color: #fff1a8;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.55);
+  }
+  #comboBadge {
+    display: none; position: absolute; top: 106px; left: 14px;
+    padding: 4px 10px; border-radius: 6px; font-size: 13px; font-weight: 900;
+    background: linear-gradient(135deg, rgba(138, 42, 18, 0.94), rgba(66, 18, 32, 0.94));
+    border: 1.5px solid #ffd257; color: #fff1a8;
+    text-shadow: 0 1px 4px #000; box-shadow: 0 6px 18px rgba(255, 160, 48, 0.35);
+  }
+  #prepBar { position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; pointer-events: auto; }
+  .skills { position: absolute; right: 14px; bottom: 32px; display: flex; gap: 10px; pointer-events: auto; }
+  .sbtn {
+    position: relative; overflow: hidden; width: 84px; height: 66px; border-radius: 9px;
+    border: 2px solid #ffd257;
+    background: linear-gradient(180deg, rgba(46, 32, 62, 0.95), rgba(24, 17, 36, 0.96));
+    color: #fff; font-weight: bold; font-size: 11px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255, 241, 168, 0.2);
+  }
+  .sbtn:hover { background: linear-gradient(180deg, #593b78, #35214d); transform: translateY(-2px); }
+  @keyframes readyFlash {
+    0% { box-shadow: 0 0 0 0 rgba(255, 210, 87, 0.95), inset 0 0 16px rgba(255, 241, 168, 0.8); border-color: #ffffff; }
+    100% { box-shadow: 0 6px 16px rgba(0,0,0,0.55); border-color: #ffd257; }
+  }
+  .sbtn.ready-flash { animation: readyFlash 0.55s ease-out; }
+  .cd-mask { position: absolute; left: 0; right: 0; bottom: 0; height: 0%; background: rgba(10, 8, 18, 0.62); pointer-events: none; z-index: 1; }
+  .sbtn > span { position: relative; z-index: 2; }
+  .cd-txt { position: absolute !important; top: 3px; right: 5px; font-size: 10px; font-weight: bold; color: #fff1a8; text-shadow: 0 1px 2px #000; pointer-events: none; z-index: 3 !important; }
+
+  #gallery-wrap { display: none; max-width: 960px; width: 100%; padding: 12px; gap: 14px; flex-direction: column; }
+  .card { background: #171224; border: 1px solid #4d3931; border-radius: 6px; padding: 10px; }
+  .card h3 { margin: 0 0 8px 0; color: #ffd257; font-size: 13px; }
+  .card img { width: 100%; image-rendering: pixelated; border: 2px solid #291e1b; border-radius: 4px; }
+
+  /* 变现/双版本升级弹窗与顶栏徽章 */
+  .tab-btn.upgrade-cta {
+    background: linear-gradient(180deg, #b86a14, #7a3e09);
+    border-color: #ffd257; color: #fff8d6; font-weight: bold;
+    box-shadow: 0 0 10px rgba(255, 210, 87, 0.35);
+    animation: badgePulse 2.2s infinite;
+  }
+  .tab-btn.upgrade-cta:hover { background: linear-gradient(180deg, #d98218, #944e0c); }
+  .tab-btn.full-badge { border-color: #6be0c8; color: #b8fff0; background: #17302c; }
+  .tech-node.demo-locked { border-color: #9e7330; background: linear-gradient(180deg, #271d18, #19121a); opacity: 0.88; }
+  .tech-node.demo-locked:hover { border-color: #ffd257; opacity: 1; }
+  #upgradeBody {
+    width: 680px; max-width: 94%; max-height: 92%; overflow-y: auto;
+    background: linear-gradient(180deg, #231834, #140e1f);
+    border: 2px solid #ffd257; border-radius: 10px; padding: 14px 16px;
+    box-shadow: 0 18px 50px rgba(0,0,0,0.88), 0 0 28px rgba(255, 210, 87, 0.18);
+  }
+  .upg-pill {
+    display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 10.5px; font-weight: bold;
+    background: #3d2712; border: 1px solid #ffd257; color: #fff1a8; margin-bottom: 4px;
+  }
+  .upg-cmp {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 9px 0;
+  }
+  .upg-col {
+    background: #171124; border: 1px solid #45355a; border-radius: 7px; padding: 8px 10px; font-size: 11px; line-height: 1.5;
+  }
+  .upg-col.full {
+    background: linear-gradient(180deg, #2b1d2e, #1b1326); border: 1.5px solid #ffd257;
+  }
+  .upg-col h4 { margin: 0 0 5px 0; font-size: 12px; }
+  .upg-col ul { margin: 0; padding-left: 16px; color: #dcd4c8; }
+  .upg-cta-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .upg-buy-btn {
+    flex: 1; min-width: 220px; padding: 9px 14px; border-radius: 7px; cursor: pointer;
+    border: 2px solid #fff1a8; background: linear-gradient(180deg, #e08d1b, #9c510a);
+    color: #fffdf0; font-weight: 900; font-size: 13px; text-shadow: 0 1px 2px #000;
+    box-shadow: 0 6px 18px rgba(245, 166, 35, 0.35);
+  }
+  .upg-buy-btn:hover { background: linear-gradient(180deg, #f5a623, #b5610e); transform: translateY(-1px); }
+  .upg-key-box {
+    margin-top: 10px; padding: 8px 10px; border-radius: 7px;
+    background: #130e1e; border: 1px dashed #6b5280;
+  }
+  .upg-key-row { display: flex; gap: 6px; margin-top: 5px; }
+  .upg-key-row input {
+    flex: 1; padding: 5px 8px; border-radius: 5px; border: 1px solid #59446e;
+    background: #0d0916; color: #ffd257; font-family: monospace; font-size: 12px;
+  }
+</style>
+  <meta name="description" content="Dig an infinite underground ant colony, breed mutated Ant Generals & conquer giant insect bosses! Free browser demo + Full Edition ($2.99)." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Ant Queen Empire — 蚁后帝国 V12 (Play Free in Browser)" />
+  <meta property="og:description" content="16-bit pixel subterranean colony builder, roguelite Ant General breeding & real-time insect tactics. Play free in browser!" />
+  <meta property="og:image" content="./og-cover.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">🐜 《蚁后帝国》V12<span class="brand-sub" id="brandSub">（虫王育将 · 万象掘进 · 四系分支 · 无限地底）</span></div>
+  <div class="tabs">
+    <button id="btnEdition" class="tab-btn full-badge" onclick="openUpgradeModal('topbar')" title="查看完整版特典 / 存档互通 / itch.io 支持页面">👑 完整版</button>
+    <button id="btnRewardAd" class="tab-btn upgrade-cta" style="display:none;" onclick="uiWatchRewardedAd()" title="Watch a short rewarded ad for +1 Royal Jelly & +25 Food">🎬 +王浆</button>
+    <button id="btnLang" class="tab-btn" onclick="uiToggleLang()" title="切换界面语言 / Switch Language (中文 / EN)">🌐 EN</button>
+    <button id="btnPause" class="tab-btn" onclick="uiTogglePause()" title="暂停/继续游戏 (快捷键 P / 空格)">⏸ 暂停</button>
+    <button id="btnSpeed" class="tab-btn" onclick="uiToggleSpeed()" title="切换游戏节奏倍速 1x / 2x (快捷键 X)">▶ 1x</button>
+    <button id="btnArchive" class="tab-btn" style="border-color:#ffd257;color:#fff1a8;" onclick="openArchiveModal('genes')" title="永久遗传基因 / 成就年鉴 / 存档码 / 换派系与婚飞迁徙">🏛️ 档案</button>
+    <button class="tab-btn" onclick="openArchiveModal('ascend')" title="选择血统派系与难度开启全新周目">🔄 新局</button>
+    <button id="btnKeys" class="tab-btn" onclick="uiShowHotkeys()" title="查看全套键鼠快捷操作指南">⌨️</button>
+    <div class="vol-wrap" title="调节芯片音乐与音效音量">
+      <button id="btnBgm" class="tab-btn" style="padding:2px 6px;border:none;background:transparent;" onclick="uiToggleBgm()" title="开关芯片BGM">🎵</button>
+      <button id="btnMute" class="tab-btn" style="padding:2px 6px;border:none;background:transparent;" onclick="uiToggleMute()" title="开关音效">🔊</button>
+      <input id="volSlider" type="range" min="0" max="100" value="55" oninput="uiSetVolume(this.value)" />
+    </div>
+    <button id="tabPlay" class="tab-btn active" onclick="switchTab('play')">🎮 实机试玩</button>
+    <button id="tabArt" class="tab-btn" onclick="switchTab('art')">🎨 像素样张</button>
+  </div>
+</div>
+
+<div id="stage-shell">
+<div id="play-wrap">
+  <canvas id="game" width="960" height="540"></canvas>
+  <div class="hud-top" id="hudTop">加载像素资产中...</div>
+  <div id="pauseBanner">⏸ 游戏已暂停 · 按 P 键或点顶部【▶ 继续】恢复</div>
+  <div id="overviewBanner">🔭 全局缩览模式 · 点击任意区域快速飞往聚焦 · 滚轮缩放 · 按 V 退出</div>
+
+  <!-- 右上角交互式无限地下雷达小地图 + 缩放/缩览/回巢/地质探脉 -->
+  <div id="minimapPanel">
+    <div class="mini-head">
+      <span id="camZoneTxt">🌱 1环·表土 · 0格</span>
+      <span id="camZoomTxt" style="color:#9eff85;">100%</span>
+    </div>
+    <canvas id="nestMinimap" width="174" height="96" title="点击或拖动小地图快速移动视角"></canvas>
+    <div class="cam-btns">
+      <button class="cam-btn narrow" onclick="uiZoomStep(-1)" title="缩小视角 (滚轮向下 / -)">−</button>
+      <button class="cam-btn narrow" onclick="uiZoomStep(1)" title="放大视角 (滚轮向上 / +)">+</button>
+      <button class="cam-btn" id="btnOverview" onclick="uiToggleOverview()" title="一键缩览全局地下帝国 (快捷键 V)">🔭缩览</button>
+      <button class="cam-btn" onclick="uiCamHome()" title="平滑飞回蚁后母巢 (快捷键 H)">🏠回巢</button>
+      <button class="cam-btn" id="btnScanPoi" onclick="uiScanPoi()" title="耗4菌粮探测最近未发现墓穴/遗朝方位 (快捷键 F)">📡探脉</button>
+    </div>
+  </div>
+
+  <!-- 5 步非阻塞交互新手指引 -->
+  <div id="tutCard"></div>
+
+  <!-- 12 节点可视化演化技能树 & 帝国法典 & 帝国长线档案弹窗 -->
+  <div id="techModal"><div id="techBody"></div></div>
+  <div id="lawModal"><div id="lawBody"></div></div>
+  <div id="archiveModal"><div id="archiveBody"></div></div>
+
+  <!-- 肉鸽远古遗物三选一弹窗 -->
+  <div id="relicModal" class="modal-backdrop"><div id="relicBody"></div></div>
+
+  <!-- 战后结算明细弹窗 -->
+  <div id="battleResultModal" class="modal-backdrop"><div id="battleResultBody"></div></div>
+
+  <!-- 终局统一庆典 / 守巢蚁后陨落处置弹窗 -->
+  <div id="endingModal" class="modal-backdrop"><div id="endingBody"></div></div>
+
+  <!-- 完整版升级 / 激活 / 存档互通弹窗 -->
+  <div id="upgradeModal" class="modal-backdrop"><div id="upgradeBody"></div></div>
+
+  <!-- 庭院随机生态事件二选一弹窗 & 地下奇观场景奇遇弹窗 -->
+  <div id="eventModal" class="modal-backdrop"><div id="eventBody"></div></div>
+  <div id="poiModal" class="modal-backdrop"><div id="poiBody"></div></div>
+
+  <div id="nestBar">
+    <div class="dock-group">
+      <button class="dock-btn tut-pulse" id="btnEmergencyForage" style="display:none;border-color:#44c95e;color:#9eff85;" onclick="uiForage()">🌿 采菌(+8)</button>
+      <button class="dock-btn" id="dockBuild" style="border-color:#44c95e;color:#9eff85;" onclick="uiOpenBuildHelper()" title="一键选址或点击洞内空地建造 (快捷键 B · 悬停预览协同)">🏗️ 建造<span class="kcap">B</span></button>
+      <button class="dock-btn" id="dockQueen" onclick="openQuickPopover('queen')" title="向蚁后投喂器官孕育四色蚁卵 (快捷键 Q)">👑 喂蚁后<span class="kcap">Q</span></button>
+      <button class="dock-btn" id="dockEggs" onclick="openQuickPopover('eggs')" title="四色蚁卵指南与库存总览 (快捷键 E)">🥚 蚁卵<span class="kcap">E</span><span class="dock-badge gold" id="badgeEggs" style="display:none"></span></button>
+      <button class="dock-btn" id="dockMolt" onclick="openQuickPopover('molt_pool')" title="斗兽蜕皮池·育将殿：自主孕育/培养/洗练/蜕皮/融合将军 (快捷键 G)">⚔️ 蜕皮池<span class="dock-badge red" id="badgeMolt" style="display:none"></span></button>
+      <button class="dock-btn" id="dockWorkshop" onclick="openQuickPopover('workshop')" title="御膳炼蜜坊：熬王浆与三色药水 (快捷键 C)">⚗️ 炼蜜坊</button>
+      <button class="dock-btn tech" id="dockTech" onclick="openTechTree()" title="四系20节点分支演化技能树，支持洗点重修 (快捷键 T)">🧬 技能树<span class="kcap">T</span><span class="dock-badge purple" id="badgeTech" style="display:none"></span></button>
+      <button class="dock-btn" id="dockLaws" style="border-color:#ffd257;color:#fff1a8;" onclick="openLawModal()" title="帝国法典路线抉择 (快捷键 L)">📜 法典<span class="kcap">L</span><span class="dock-badge gold" id="badgeLaws" style="display:none"></span></button>
+      <button class="dock-btn" id="dockRoster" onclick="openQuickPopover('roster')" title="禁卫军花名册与伤兵急诊 (快捷键 R)">🛡️ 花名册<span class="kcap">R</span><span class="dock-badge red" id="badgeRoster" style="display:none"></span></button>
+    </div>
+    <div class="dock-group">
+      <button class="dock-btn war" id="dockStages" onclick="enterWorldMap()" title="前往12节点庭院生态大沙盘 (快捷键 M)">🗺️ 庭院大沙盘<span class="kcap">M</span></button>
+    </div>
+  </div>
+
+  <div id="mapHud">
+    <div class="map-top">
+      <button class="dock-btn" onclick="uiReturnNest()">↩ 返回地下蚁巢</button>
+      <div class="b-banner">🗺️ 庭院生态战略大沙盘 · 点选任意解锁据点查看进贡与出征</div>
+    </div>
+    <div class="map-inspector" id="mapCard"></div>
+  </div>
+
+  <div id="worldPopover"></div>
+
+  <div id="battleHud">
+    <div class="b-top">
+      <div class="b-row">
+        <button class="dock-btn" id="btnEarlyMelee" onclick="uiEarlyMelee()">📯 鸣金全军压上</button>
+        <button class="dock-btn" onclick="enterWorldMap()">↩ 撤回沙盘</button>
+      </div>
+      <div class="b-banner" id="battleBanner">【战前排阵】</div>
+      <div class="b-row" id="battlePotions">
+        <button class="dock-btn" id="btnPotFocus" onclick="uiUsePotion('focus')" style="border-color:#ff7878;" title="快捷键 [1]：全军伤害 +30%（8秒）">🔴 集火<span class="kcap">1</span></button>
+        <button class="dock-btn" id="btnPotShield" onclick="uiUsePotion('shield')" style="border-color:#ffd257;" title="快捷键 [2]：全军受伤害大幅减免（8秒）">🟡 铁壁<span class="kcap">2</span></button>
+        <button class="dock-btn" id="btnPotFury" onclick="uiUsePotion('fury')" style="border-color:#dab8ff;" title="快捷键 [3]：全军移速与攻速 +35%（8秒）">🟣 狂化<span class="kcap">3</span></button>
+      </div>
+    </div>
+
+    <div id="bossBarWrap">
+      <div class="boss-head">
+        <span id="bossNameTxt" style="color:#ffd257;">👑 虫王</span>
+        <span id="bossHpTxt" style="color:#ffb4b4;">0 / 0</span>
+      </div>
+      <div class="boss-track">
+        <div id="bossHpGhost"></div>
+        <div id="bossHpFill"></div>
+        <div class="boss-notch" id="bossNotch1" style="left:66.6%;"></div>
+        <div class="boss-notch" id="bossNotch2" style="left:33.3%;"></div>
+      </div>
+    </div>
+    <div id="battleBuffs"></div>
+    <div id="comboBadge"></div>
+
+    <div id="prepBar">
+      <button class="dock-btn" onclick="uiApplyFormation('standard')">🛡️ 一键标准盾墙阵</button>
+      <button class="dock-btn" onclick="uiApplyFormation('wedge')">🔺 一键锋矢突击阵</button>
+      <button class="dock-btn war" id="btnBeginCombat" onclick="uiBeginCombat()">⚔️ 擂鼓开战！（阵前斗将）</button>
+    </div>
+
+    <div id="liveBattleControls">
+      <div class="skills">
+        <button class="sbtn" id="btnDash" onclick="uiCastSkill('dash')">
+          <span id="lblDash">盾甲冲撞</span><span style="color:#ffd257">[J]</span>
+          <div class="cd-mask" id="cd_dash"></div><span class="cd-txt" id="cdt_dash"></span>
+        </button>
+        <button class="sbtn" id="btnStrike" onclick="uiCastSkill('strike')">
+          <span id="lblStrike">断头巨颚</span><span style="color:#ff7878">[K]</span>
+          <div class="cd-mask" id="cd_strike"></div><span class="cd-txt" id="cdt_strike"></span>
+        </button>
+        <button class="sbtn" id="btnUlt" onclick="uiCastSkill('ult')">
+          <span id="lblUlt">高压王酸炮</span><span style="color:#9eff85">[L]</span>
+          <div class="cd-mask" id="cd_ult"></div><span class="cd-txt" id="cdt_ult"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud-toast" id="hudToast">▶ V12 虫王育将开启！向外挖土触发 18+ 种高随机奇遇，建炼蜜坊熬王浆→产金卵→蜕皮池亲手孕育你的专属蚂蚁将军！</div>
+</div>
+</div>
+
+<div id="gallery-wrap">
+  <div class="card">
+    <h3>1. 高精双场景样张（曲腿2帧昆虫 + 洞穴实体建筑 + 巨型翠镰刀螂虫王 Boss）</h3>
+    <img src="./assets/pxl/_preview/style_showcase_v2.png" alt="style_showcase_v2" />
+  </div>
+  <div class="card">
+    <h3>2. 角色、实体建筑、掩体与生物器官总图集</h3>
+    <img src="./assets/pxl/_preview/empire_v2_atlas.png" alt="empire_v2_atlas" style="max-width:800px;" />
+  </div>
+</div>
+
+<script type="module" src="./js/app.js"></script>
+</body>
+</html>
